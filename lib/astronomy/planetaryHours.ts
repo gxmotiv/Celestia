@@ -82,12 +82,35 @@ export class PlanetaryHoursCalculator {
     const targetDate = new Date(Date.UTC(year, month - 1, day));
     const dayOfYear = Math.floor((targetDate.getTime() - startOfYear.getTime()) / 86400000) + 1;
 
-    // Approximate solar declination in radians
-    const declination = 0.4095 * Math.sin(0.0172 * (dayOfYear - 79.35));
+    // NOAA GML fractional-year model, evaluated at local noon (h = 12).
+    // The Gregorian leap-year length is required by the published gamma formula.
+    const isLeapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const daysInYear = isLeapYear ? 366 : 365;
+    const gamma = (2 * Math.PI / daysInYear) * (dayOfYear - 1);
+
+    const equationOfTimeMinutes =
+      229.18 * (
+        0.000075 +
+        0.001868 * Math.cos(gamma) -
+        0.032077 * Math.sin(gamma) -
+        0.014615 * Math.cos(2 * gamma) -
+        0.040849 * Math.sin(2 * gamma)
+      );
+    const declination =
+      0.006918 -
+      0.399912 * Math.cos(gamma) +
+      0.070257 * Math.sin(gamma) -
+      0.006758 * Math.cos(2 * gamma) +
+      0.000907 * Math.sin(2 * gamma) -
+      0.002697 * Math.cos(3 * gamma) +
+      0.00148 * Math.sin(3 * gamma);
+
     const latRad = (latitude * Math.PI) / 180.0;
 
-    // Hour angle at sunrise/sunset with standard refraction (-0.833 degrees = -0.0145 rad)
-    const cosH = (Math.sin(-0.0145) - Math.sin(latRad) * Math.sin(declination)) /
+    // NOAA's conventional apparent sunrise/sunset zenith: 90.833 degrees
+    // (approximately 34' refraction + 16' solar semidiameter).
+    const horizonZenithRad = (90.833 * Math.PI) / 180.0;
+    const cosH = (Math.cos(horizonZenithRad) - Math.sin(latRad) * Math.sin(declination)) /
                   (Math.cos(latRad) * Math.cos(declination));
 
     // Outside [-1, 1] there is no real sunrise/sunset hour angle.
@@ -99,20 +122,14 @@ export class PlanetaryHoursCalculator {
     if (cosH >= 1) return { status: "polar-night", sunrise: null, sunset: null };
     if (cosH <= -1) return { status: "polar-day", sunrise: null, sunset: null };
 
-    const H = Math.acos(cosH) * (180.0 / Math.PI) / 15.0; // hours from solar noon
+    const H = Math.acos(cosH) * (180.0 / Math.PI); // degrees from solar noon
 
-    // Equation of Time (minutes), low-order NOAA-style approximation.
-    const B = (2 * Math.PI / 365) * (dayOfYear - 81);
-    const equationOfTimeMinutes =
-      9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
-
-    // Local apparent solar noon in local civil clock time. The timezone
-    // offset is hours east of UTC (e.g. IST = +5.5).
-    const solarNoon =
-      12 + (15 * timezoneOffsetHours - longitude) / 15 -
-      equationOfTimeMinutes / 60;
-    const sunrise = solarNoon - H;
-    const sunset = solarNoon + H;
+    // NOAA's longitude is east-positive and timezone offset is hours from UTC.
+    // Evaluate the daily equation-of-time/declination terms at local noon.
+    const solarNoonMinutes =
+      720 - 4 * longitude - equationOfTimeMinutes + 60 * timezoneOffsetHours;
+    const sunrise = (solarNoonMinutes - 4 * H) / 60;
+    const sunset = (solarNoonMinutes + 4 * H) / 60;
 
     return { status: "normal", sunrise, sunset };
   }

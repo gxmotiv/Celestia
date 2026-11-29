@@ -1513,6 +1513,28 @@ assertTest(
   `${polarNightTimes.status}; sunrise=${polarNightTimes.sunrise}; sunset=${polarNightTimes.sunset}; hours=${polarNightHours === null ? "unavailable" : "fabricated"}`
 );
 
+const leapDayTimes = planetaryHourCalc.calculateSunTimes(2024, 2, 29, 37.54349, -77.42752, -5);
+const leapDaySunriseMinutes = leapDayTimes.status === "normal" ? leapDayTimes.sunrise * 60 : Number.NaN;
+const leapDaySunsetMinutes = leapDayTimes.status === "normal" ? leapDayTimes.sunset * 60 : Number.NaN;
+assertTest(
+  "18.5 NOAA Fractional-Year Model Uses the 366-Day Leap-Year Cycle",
+  "For 2024 day 60 at local noon, gamma = 2π × 59/366; the NOAA GML EOT and declination series produce the pinned sunrise/sunset values",
+  leapDayTimes.status === "normal" &&
+    Math.abs(leapDaySunriseMinutes - 402.9920687643405) < 0.001 &&
+    Math.abs(leapDaySunsetMinutes - 1082.2892550759555) < 0.001,
+  "402.9921 / 1082.2893 local minutes",
+  "sunrise=" + leapDaySunriseMinutes.toFixed(6) + "; sunset=" + leapDaySunsetMinutes.toFixed(6)
+);
+assertTest(
+  "18.6 Leap-Day Sunrise and Sunset Cross-Check NOAA's 2024 Table",
+  "For Richmond (37.54349°N, 77.42752°W) on 2024-02-29, NOAA's annual table rounds to 06:42 and 18:03 local standard time; this model remains within 60 seconds of both rounded references",
+  leapDayTimes.status === "normal" &&
+    Math.abs(leapDaySunriseMinutes - 402) < 1 &&
+    Math.abs(leapDaySunsetMinutes - 1083) < 1,
+  "within 60 seconds of 06:42 / 18:03",
+  "sunrise difference=" + (leapDaySunriseMinutes - 402).toFixed(3) + " min; sunset difference=" + (leapDaySunsetMinutes - 1083).toFixed(3) + " min"
+);
+
 // ======================================================================
 console.log("Running Category 19: Numerology name and input validation...");
 
