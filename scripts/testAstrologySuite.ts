@@ -1535,6 +1535,56 @@ assertTest(
   "sunrise difference=" + (leapDaySunriseMinutes - 402).toFixed(3) + " min; sunset difference=" + (leapDaySunsetMinutes - 1083).toFixed(3) + " min"
 );
 
+const isRangeError = (attempt: () => unknown): boolean => {
+  try {
+    attempt();
+    return false;
+  } catch (error) {
+    return error instanceof RangeError;
+  }
+};
+
+const invalidGregorianDateAttempts: Array<() => unknown> = [
+  () => planetaryHourCalc.calculateSunTimes(2024, 2, 30, 0, 0, 0),
+  () => planetaryHourCalc.calculateSunTimes(2023, 2, 29, 0, 0, 0),
+  () => planetaryHourCalc.calculateSunTimes(2024, 13, 1, 0, 0, 0),
+];
+const invalidGregorianDatesRejected = invalidGregorianDateAttempts.filter(isRangeError).length;
+assertTest(
+  "18.7 Invalid Gregorian Dates Are Rejected Instead of Normalized",
+  "Nonexistent February dates and an out-of-range month must throw RangeError rather than roll into another civil date",
+  invalidGregorianDatesRejected === invalidGregorianDateAttempts.length,
+  `${invalidGregorianDateAttempts.length} invalid dates rejected`,
+  `${invalidGregorianDatesRejected} invalid dates rejected`
+);
+
+const year99Hours = planetaryHourCalc.calculate(99, 3, 1, 12, 0, 0, 0, 0);
+assertTest(
+  "18.8 Proleptic Gregorian Years 1–99 Are Not Remapped to 1900–1999",
+  "The weekday for 0099-03-01 is Sunday in the proleptic Gregorian calendar; Date.UTC(99, ...) would incorrectly use 1999 and Monday",
+  year99Hours?.dayRuler === "Sun",
+  "Sun (Sunday)",
+  year99Hours?.dayRuler ?? "no planetary-hour result"
+);
+
+const invalidSolarInputAttempts: Array<() => unknown> = [
+  () => planetaryHourCalc.calculateSunTimes(2024, 4, 8, 90.1, 0, 0),
+  () => planetaryHourCalc.calculateSunTimes(2024, 4, 8, 0, 180.1, 0),
+  () => planetaryHourCalc.calculateSunTimes(2024, 4, 8, 0, 0, -12.01),
+  () => planetaryHourCalc.calculateSunTimes(2024, 4, 8, 0, 0, 14.01),
+  () => planetaryHourCalc.calculateSunTimes(2024, 4, 8, Number.NaN, 0, 0),
+  () => planetaryHourCalc.calculate(2024, 4, 8, 24, 0, 0, 0, 0),
+  () => planetaryHourCalc.calculate(2024, 4, 8, 12, 60, 0, 0, 0),
+];
+const invalidSolarInputsRejected = invalidSolarInputAttempts.filter(isRangeError).length;
+assertTest(
+  "18.9 Invalid Coordinates, UTC Offsets and Birth Times Are Rejected",
+  "Latitude, east-positive longitude, the supported USNO offset range and local 24-hour birth-time fields are validated before calculation",
+  invalidSolarInputsRejected === invalidSolarInputAttempts.length,
+  `${invalidSolarInputAttempts.length} invalid inputs rejected`,
+  `${invalidSolarInputsRejected} invalid inputs rejected`
+);
+
 // ======================================================================
 console.log("Running Category 19: Numerology name and input validation...");
 

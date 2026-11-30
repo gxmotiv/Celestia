@@ -63,6 +63,44 @@ const PLANET_SYMBOLS: Record<string, string> = {
   Saturn: "♄",
 };
 
+function createUtcCivilDate(year: number, month: number, day: number): Date {
+  if (
+    !Number.isInteger(year) || year < 1 || year > 9999 ||
+    !Number.isInteger(month) || month < 1 || month > 12 ||
+    !Number.isInteger(day) || day < 1 || day > 31
+  ) {
+    throw new RangeError("Date must use an integer Gregorian year (1–9999), month (1–12) and day (1–31).");
+  }
+
+  // setUTCFullYear avoids Date.UTC's legacy remapping of years 0–99 to 1900–1999.
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+
+  // Date setters normalize overflow (for example, February 30); reject rather than roll over.
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    throw new RangeError("The supplied date does not exist in the proleptic Gregorian calendar.");
+  }
+  return date;
+}
+
+function validateSolarLocation(latitude: number, longitude: number, timezoneOffsetHours: number): void {
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+    throw new RangeError("Latitude must be finite and between -90 and +90 degrees.");
+  }
+  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    throw new RangeError("Longitude must be finite, east-positive, and between -180 and +180 degrees.");
+  }
+  // Supported input range follows the USNO Astronomical Applications API convention.
+  if (!Number.isFinite(timezoneOffsetHours) || timezoneOffsetHours < -12 || timezoneOffsetHours > 14) {
+    throw new RangeError("UTC offset must be finite and east-positive, between -12 and +14 hours.");
+  }
+}
+
 export class PlanetaryHoursCalculator {
   /**
    * Approximate sunrise and sunset in local clock time.
@@ -77,9 +115,11 @@ export class PlanetaryHoursCalculator {
     longitude: number = 0,
     timezoneOffsetHours: number = 0
   ): SolarHorizonTimes {
-    // Day of the year
-    const startOfYear = new Date(Date.UTC(year, 0, 1));
-    const targetDate = new Date(Date.UTC(year, month - 1, day));
+    // Validate before deriving day-of-year; JavaScript Date constructors otherwise roll invalid dates forward.
+    const targetDate = createUtcCivilDate(year, month, day);
+    validateSolarLocation(latitude, longitude, timezoneOffsetHours);
+    const startOfYear = new Date(targetDate.getTime());
+    startOfYear.setUTCMonth(0, 1);
     const dayOfYear = Math.floor((targetDate.getTime() - startOfYear.getTime()) / 86400000) + 1;
 
     // NOAA GML fractional-year model, evaluated at local noon (h = 12).
@@ -144,6 +184,9 @@ export class PlanetaryHoursCalculator {
     longitude: number = 0,
     timezoneOffsetHours: number = 0
   ): PlanetaryHoursResult | null {
+    if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) {
+      throw new RangeError("Local birth time must use an integer 24-hour clock value: hour 0–23 and minute 0–59.");
+    }
     const birthTimeDecimal = hour + minute / 60.0;
     const sunTimes = this.calculateSunTimes(
       year, month, day, latitude, longitude, timezoneOffsetHours
@@ -152,7 +195,7 @@ export class PlanetaryHoursCalculator {
     const { sunrise, sunset } = sunTimes;
 
     // Day of the week: 0 = Sun, 1 = Mon, ..., 6 = Sat
-    const dateObj = new Date(Date.UTC(year, month - 1, day));
+    const dateObj = createUtcCivilDate(year, month, day);
     // In classical astrology, the astrological day begins at sunrise!
     let dayOfWeekIndex = dateObj.getUTCDay();
     if (birthTimeDecimal < sunrise) {
