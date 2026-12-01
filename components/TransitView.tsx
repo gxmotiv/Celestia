@@ -19,6 +19,7 @@ import {
   CompleteBaZiEngine,
   BaZiChart,
   ElementType,
+  BAZI_TRANSIT_PANEL_PROVENANCE_WARNING,
 } from "@/lib/astronomy/baziEngine";
 import {
   Sparkles,
@@ -657,6 +658,19 @@ export function TransitView({
       {/* ============================================================ */}
       {systemMode === "chinese-bazi" && (
         <div className="space-y-6">
+          <div
+            role="note"
+            aria-label="BaZi secondary panel calculation limitation"
+            className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-100"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+            <div className="space-y-1">
+              <p className="font-semibold text-amber-200">Approximate legacy transit panel</p>
+              <p className="leading-relaxed text-amber-100/90">
+                {BAZI_TRANSIT_PANEL_PROVENANCE_WARNING}
+              </p>
+            </div>
+          </div>
           {/* A. Four Pillars Card Display */}
           <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-800 gap-3">
