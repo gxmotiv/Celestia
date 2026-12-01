@@ -22,7 +22,7 @@ import { NavamsaCalculator } from "../lib/vedic/d9NavamsaEngine";
 import { calculateDivisionalChart, calculateDivisionalSignIndex, calculateD60AmsaDetails, D60_AMSA_NAMES, D60_KRURA_AMSA_ORDINALS } from "../lib/vedic/divisionalCalc";
 import { calculateAnnualProfection, calculateCompletedAge } from "../lib/astronomy/annualProfections";
 import { SubLordCalculator } from "../lib/kp/subLordEngine";
-import { CompleteBaZiEngine, SolarTermCalculator, SOLAR_TERMS } from "../lib/astronomy/baziEngine";
+import { BAZI_TRANSIT_PANEL_PROVENANCE_WARNING, CompleteBaZiEngine, SolarTermCalculator, SOLAR_TERMS } from "../lib/astronomy/baziEngine";
 import { calculateBaZiProfile } from "../lib/astronomy/chinese";
 import { KPCuspsCalculator } from "../lib/kp/kpCusps";
 import { calculateNumerologyAgreementIndex, calculateCompleteNumerologyReport } from "../lib/numerology";
@@ -2220,6 +2220,19 @@ assertTest(
 
 
  // ======================================================================
+assertTest(
+  "30.5 BaZi Secondary Transit Panel Disclosure",
+  "Discloses that the legacy transit panel uses date-only noon UTC and is not a validated local-time natal chart",
+  BAZI_TRANSIT_PANEL_PROVENANCE_WARNING.includes("12:00 UTC") &&
+    BAZI_TRANSIT_PANEL_PROVENANCE_WARNING.includes("local birth time") &&
+    BAZI_TRANSIT_PANEL_PROVENANCE_WARNING.includes("not parity-validated") &&
+    ASTROLOGY_SPECIALTIES.some((specialty) =>
+      specialty.id === "bazi-pillars" && specialty.status === "partial-foundation"
+    ),
+  "UTC-noon and unvalidated Day/Hour/Da Yun disclosure; BaZi gate remains partial",
+  BAZI_TRANSIT_PANEL_PROVENANCE_WARNING
+);
+
  // CATEGORY 31: FIVE RATS HOUR-STEM MATRIX (WU SHU DUN)
  // ======================================================================
 console.log("Running Category 31: Five Rats hour-stem matrix tests...");
