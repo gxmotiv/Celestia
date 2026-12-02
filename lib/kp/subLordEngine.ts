@@ -75,7 +75,7 @@ function isValidHorarySeed(seed: number, maximum: number): boolean {
 /** Parse a one-based KP horary row without rounding or clamping. */
 export function parseHorarySeedInput(value: string, maximum: number): number | null {
   const normalized = value.trim();
-  if (!/^\\d+(?:\\.0+)?$/.test(normalized)) return null;
+  if (!/^\d+(?:\.0+)?$/.test(normalized)) return null;
   const seed = Number(normalized);
   return isValidHorarySeed(seed, maximum) ? seed : null;
 }
