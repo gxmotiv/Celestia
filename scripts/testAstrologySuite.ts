@@ -16,12 +16,12 @@ import { prepareConsultationRoute } from "../lib/consultation/consultationServic
 import { buildPsychologyConsultationBrief, PSYCHOLOGY_TOPICS } from "../lib/consultation/desks/psychologyBehaviour";
 import { buildInfluenceSafetyBrief, INFLUENCE_PATTERNS } from "../lib/consultation/desks/influenceSafety";
 import { buildLifeStrategyBrief, LIFE_STRATEGY_STEPS } from "../lib/consultation/desks/lifeStrategy";
-import { ASTROLOGY_SPECIALTIES, getAstrologySpecialties } from "../lib/consultation/astrologySpecialties";
+import { ASTROLOGY_SPECIALTIES, getAstrologySpecialties, matchAstrologySpecialties } from "../lib/consultation/astrologySpecialties";
 import { JaiminiKarakasEngine } from "../lib/vedic/jaiminiKarakas";
 import { NavamsaCalculator } from "../lib/vedic/d9NavamsaEngine";
 import { calculateDivisionalChart, calculateDivisionalSignIndex, calculateD60AmsaDetails, D60_AMSA_NAMES, D60_KRURA_AMSA_ORDINALS } from "../lib/vedic/divisionalCalc";
 import { calculateAnnualProfection, calculateCompletedAge } from "../lib/astronomy/annualProfections";
-import { SubLordCalculator } from "../lib/kp/subLordEngine";
+import { SubLordCalculator, parseHorarySeedInput } from "../lib/kp/subLordEngine";
 import { BAZI_TRANSIT_PANEL_PROVENANCE_WARNING, CompleteBaZiEngine, SolarTermCalculator, SOLAR_TERMS } from "../lib/astronomy/baziEngine";
 import { calculateBaZiProfile } from "../lib/astronomy/chinese";
 import { KPCuspsCalculator } from "../lib/kp/kpCusps";
@@ -2321,6 +2321,80 @@ assertTest(
     liChunRootResidual <= 0.0001,
   "Next Jie 315°; longitude residual ≤0.0001°",
   `${adjacentLiChun.term.name} at ${adjacentLiChun.date.toISOString()}; longitude ${longitudeAtAdjacentLiChun.toFixed(4)}°; residual ${liChunRootResidual.toFixed(4)}°`
+);
+
+// ======================================================================
+// CATEGORY 33: KP HORARY TABLE CARDINALITY, SEED INPUT AND CAPABILITY GATE
+// ======================================================================
+console.log("Running Category 33: KP Horary table and seed validation...");
+
+const kp249Table = SubLordCalculator.generate249Table();
+const kp2193Table = SubLordCalculator.generate2193Table();
+assertTest(
+  "33.1 KP Horary Table Cardinality",
+  "The generated tables contain 243 base subs plus six sign splits, and 2,187 base sub-subs plus six sign splits",
+  kp249Table.length === 249 && kp2193Table.length === 2193,
+  "249 / 2193 rows",
+  kp249Table.length + " / " + kp2193Table.length + " rows"
+);
+
+assertTest(
+  "33.2 KP Horary One-Based Seed Endpoints",
+  "Seeds 1 and the table maximum select the exact first and last rows without rounding",
+  SubLordCalculator.getHorary249Entry(1).seed === 1 &&
+    SubLordCalculator.getHorary249Entry(249).seed === 249 &&
+    SubLordCalculator.getHorary2193Entry(1).seed === 1 &&
+    SubLordCalculator.getHorary2193Entry(2193).seed === 2193,
+  "1 / 249 and 1 / 2193",
+  SubLordCalculator.getHorary249Entry(1).seed + " / " + SubLordCalculator.getHorary249Entry(249).seed + "; " +
+    SubLordCalculator.getHorary2193Entry(1).seed + " / " + SubLordCalculator.getHorary2193Entry(2193).seed
+);
+
+const invalidHorarySeeds249 = [0, 250, 1.5, Number.NaN, Number.POSITIVE_INFINITY];
+const invalidHorarySeeds2193 = [0, 2194, 1.5, Number.NaN, Number.POSITIVE_INFINITY];
+const allSeedsRejected = (seeds: number[], lookup: (seed: number) => unknown) =>
+  seeds.every((seed) => {
+    try {
+      lookup(seed);
+      return false;
+    } catch (error) {
+      return error instanceof RangeError;
+    }
+  });
+assertTest(
+  "33.3 KP Horary Invalid Seed Rejection",
+  "Both table lookups reject zero, out-of-range, fractional, NaN and infinite seeds instead of rounding or clamping",
+  allSeedsRejected(invalidHorarySeeds249, (seed) => SubLordCalculator.getHorary249Entry(seed)) &&
+    allSeedsRejected(invalidHorarySeeds2193, (seed) => SubLordCalculator.getHorary2193Entry(seed)),
+  "All invalid seeds throw RangeError",
+  "1–249 and 1–2193 seed validation"
+);
+
+assertTest(
+  "33.4 KP Horary Input Parser",
+  "Accepts in-range whole numbers and zero-only decimal suffixes; rejects empty, fractional and out-of-range input",
+  parseHorarySeedInput("1", 249) === 1 &&
+    parseHorarySeedInput("1.0", 249) === 1 &&
+    parseHorarySeedInput("249", 249) === 249 &&
+    parseHorarySeedInput("250", 249) === null &&
+    parseHorarySeedInput("1.5", 249) === null &&
+    parseHorarySeedInput("", 249) === null &&
+    parseHorarySeedInput("1e2", 249) === null &&
+    parseHorarySeedInput("2193", 2193) === 2193,
+  "Valid inputs parsed; invalid inputs return null",
+  "Strict whole-number parsing"
+);
+
+const kpHorarySpecialty = ASTROLOGY_SPECIALTIES.find((specialty) => specialty.id === "kp-horary");
+const kpHoraryMatches = matchAstrologySpecialties("KP horary seed 249");
+assertTest(
+  "33.5 KP Horary Capability Gate",
+  "KP Horary questions match a distinct specialty that remains planned rather than AI-ready",
+  kpHorarySpecialty?.status === "planned" &&
+    kpHorarySpecialty.parentDesk === "kp" &&
+    kpHoraryMatches.some((specialty) => specialty.id === "kp-horary"),
+  "kp-horary / planned / parent kp",
+  (kpHorarySpecialty?.id ?? "missing") + " / " + (kpHorarySpecialty?.status ?? "missing")
 );
 
 // SUMMARY OUTPUT — deliberately last so every appended regression fixture is counted.

@@ -15,6 +15,7 @@ import {
 } from "@/lib/kp/kpTypes";
 import { KPFourStepEngine } from "@/lib/kp/kpFourStepEngine";
 import { KPHoraryEngine, HORARY_QUERIES } from "@/lib/kp/kpHoraryEngine";
+import { parseHorarySeedInput } from "@/lib/kp/subLordEngine";
 import {
   Compass,
   Sparkles,
@@ -87,6 +88,8 @@ export function KPSystemPanel({
   // KP Horary State
   const [horaryTableType, setHoraryTableType] = useState<"1-249" | "1-2193">("1-249");
   const [horarySeed, setHorarySeed] = useState<number>(1);
+  const [horarySeedInput, setHorarySeedInput] = useState<string>("1");
+  const [horarySeedError, setHorarySeedError] = useState<boolean>(false);
   const [horaryQueryId, setHoraryQueryId] = useState<string>("career");
 
   // Engines
@@ -166,6 +169,21 @@ export function KPSystemPanel({
     const max = horaryTableType === "1-249" ? 249 : 2193;
     const randomVal = Math.floor(Math.random() * max) + 1;
     setHorarySeed(randomVal);
+    setHorarySeedInput(String(randomVal));
+    setHorarySeedError(false);
+  };
+
+  const selectHoraryTableType = (type: "1-249" | "1-2193") => {
+    setHoraryTableType(type);
+    const max = type === "1-249" ? 249 : 2193;
+    const parsedSeed = parseHorarySeedInput(horarySeedInput, max);
+    if (parsedSeed === null) {
+      setHorarySeed(1);
+      setHorarySeedError(true);
+      return;
+    }
+    setHorarySeed(parsedSeed);
+    setHorarySeedError(false);
   };
 
   return (
@@ -879,10 +897,10 @@ export function KPSystemPanel({
               <div>
                 <h3 className="text-base sm:text-lg font-serif-celestial font-bold text-slate-100 flex items-center gap-2">
                   <Compass className="w-4 h-4 text-amber-400" />
-                  KP Horary (Prashna) Precision Engine
+                  KP Horary (Prashna) Prototype
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
-                  Enter a sacred seed number to anchor the Horary Ascendant arc, cast Placidus houses, and generate authoritative judgment.
+                  This prototype maps a table seed to an ascendant midpoint. It reuses natal-chart planets and ruling planets, shifts natal cusps, and does not yet cast a query-time horary chart.
                 </p>
               </div>
 
@@ -891,10 +909,7 @@ export function KPSystemPanel({
                 <span className="text-xs text-slate-400">System:</span>
                 <div className="flex rounded-lg bg-slate-900 p-1 border border-slate-800 text-xs font-semibold">
                   <button
-                    onClick={() => {
-                      setHoraryTableType("1-249");
-                      if (horarySeed > 249) setHorarySeed(1);
-                    }}
+                    onClick={() => selectHoraryTableType("1-249")}
                     className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
                       horaryTableType === "1-249"
                         ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
@@ -904,7 +919,7 @@ export function KPSystemPanel({
                     Classical 1–249
                   </button>
                   <button
-                    onClick={() => setHoraryTableType("1-2193")}
+                    onClick={() => selectHoraryTableType("1-2193")}
                     className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
                       horaryTableType === "1-2193"
                         ? "bg-purple-500/20 text-purple-300 border border-purple-500/40"
@@ -939,11 +954,21 @@ export function KPSystemPanel({
                     type="number"
                     min={1}
                     max={horaryTableType === "1-249" ? 249 : 2193}
-                    value={horarySeed}
+                    step={1}
+                    value={horarySeedInput}
+                    aria-invalid={horarySeedError}
+                    aria-describedby={horarySeedError ? "kp-horary-seed-error" : undefined}
                     onChange={(e) => {
-                      const val = parseInt(e.target.value, 10) || 1;
+                      const rawValue = e.target.value;
+                      setHorarySeedInput(rawValue);
                       const max = horaryTableType === "1-249" ? 249 : 2193;
-                      setHorarySeed(Math.max(1, Math.min(max, val)));
+                      const parsedSeed = parseHorarySeedInput(rawValue, max);
+                      if (parsedSeed === null) {
+                        setHorarySeedError(true);
+                        return;
+                      }
+                      setHorarySeed(parsedSeed);
+                      setHorarySeedError(false);
                     }}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-sm font-bold font-mono text-amber-300 focus:outline-none focus:border-amber-500"
                   />
@@ -955,6 +980,11 @@ export function KPSystemPanel({
                     <Shuffle className="w-4 h-4" />
                   </button>
                 </div>
+                {horarySeedError && (
+                  <p id="kp-horary-seed-error" role="alert" className="text-[11px] text-rose-300">
+                    Enter a whole-number seed from 1 to {horaryTableType === "1-249" ? 249 : 2193}. The previous result is hidden until the value is valid.
+                  </p>
+                )}
               </div>
 
               {/* Query Question Dropdown */}
@@ -978,7 +1008,7 @@ export function KPSystemPanel({
           </div>
 
           {/* Horary Judgment Dossier */}
-          <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-5 md:p-6 shadow-2xl space-y-6">
+          <div hidden={horarySeedError} className="bg-slate-950/90 border border-slate-800 rounded-2xl p-5 md:p-6 shadow-2xl space-y-6">
             {/* Verdict Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
               <div className="space-y-1">
@@ -995,7 +1025,7 @@ export function KPSystemPanel({
               {/* Confidence & Verdict Badge */}
               <div className="flex items-center gap-3">
                 <div className="text-right">
-                  <span className="text-[10px] text-slate-400 uppercase block font-semibold">Confidence</span>
+                  <span className="text-[10px] text-slate-400 uppercase block font-semibold">Heuristic score</span>
                   <span className="text-xl font-bold font-mono text-cyan-300">
                     {horaryResult.confidenceScore}%
                   </span>
@@ -1073,7 +1103,7 @@ export function KPSystemPanel({
                   {horaryResult.horaryAscendant.spanStartFormatted} – {horaryResult.horaryAscendant.spanEndFormatted}
                 </span>
                 <span className="text-[11px] text-slate-400 block">
-                  Precision seed boundary range
+                  Selected table-row span
                 </span>
               </div>
             </div>
@@ -1081,7 +1111,7 @@ export function KPSystemPanel({
             {/* Detailed 6-Step Prashna Dossier */}
             <div className="p-4 bg-slate-900/40 border border-slate-800 rounded-xl space-y-2">
               <span className="text-xs font-bold uppercase tracking-wider text-amber-300 block">
-                Authoritative KP Prashna Breakdown:
+                KP-style prototype breakdown:
               </span>
               <div className="space-y-1.5">
                 {horaryResult.detailedJudgment.map((step, idx) => (

@@ -68,6 +68,18 @@ export const DASHA_YEARS: Record<string, number> = {
   Mercury: 17,
 };
 
+function isValidHorarySeed(seed: number, maximum: number): boolean {
+  return Number.isSafeInteger(seed) && seed >= 1 && seed <= maximum;
+}
+
+/** Parse a one-based KP horary row without rounding or clamping. */
+export function parseHorarySeedInput(value: string, maximum: number): number | null {
+  const normalized = value.trim();
+  if (!/^\\d+(?:\\.0+)?$/.test(normalized)) return null;
+  const seed = Number(normalized);
+  return isValidHorarySeed(seed, maximum) ? seed : null;
+}
+
 export const ZODIAC_SIGNS = [
   "Aries",
   "Taurus",
@@ -356,14 +368,18 @@ export class SubLordCalculator {
 
   public static getHorary249Entry(seed: number): KP249Entry {
     const table = SubLordCalculator.generate249Table();
-    const safeSeed = Math.max(1, Math.min(table.length, Math.round(seed)));
-    return table[safeSeed - 1];
+    if (!isValidHorarySeed(seed, table.length)) {
+      throw new RangeError("KP 1–249 horary seed must be a whole number from 1 to " + table.length + ".");
+    }
+    return table[seed - 1];
   }
 
   public static getHorary2193Entry(seed: number): KP2193Entry {
     const table = SubLordCalculator.generate2193Table();
-    const safeSeed = Math.max(1, Math.min(table.length, Math.round(seed)));
-    return table[safeSeed - 1];
+    if (!isValidHorarySeed(seed, table.length)) {
+      throw new RangeError("KP 1–2193 horary seed must be a whole number from 1 to " + table.length + ".");
+    }
+    return table[seed - 1];
   }
 }
 
