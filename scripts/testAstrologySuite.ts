@@ -2386,15 +2386,17 @@ assertTest(
 );
 
 const kpHorarySpecialty = ASTROLOGY_SPECIALTIES.find((specialty) => specialty.id === "kp-horary");
-const kpHoraryMatches = matchAstrologySpecialties("KP horary seed 249");
+const kpHoraryRoute = prepareConsultationRoute("KP horary seed 249");
 assertTest(
   "33.5 KP Horary Capability Gate",
-  "KP Horary questions match a distinct specialty that remains planned rather than AI-ready",
+  "KP Horary routes to its distinct planned specialty and is blocked from the existing specialist-AI path",
   kpHorarySpecialty?.status === "planned" &&
     kpHorarySpecialty.parentDesk === "kp" &&
-    kpHoraryMatches.some((specialty) => specialty.id === "kp-horary"),
-  "kp-horary / planned / parent kp",
-  (kpHorarySpecialty?.id ?? "missing") + " / " + (kpHorarySpecialty?.status ?? "missing")
+    kpHoraryRoute.specialties.some((specialty) => specialty.id === "kp-horary") &&
+    kpHoraryRoute.blockedByPlannedSpecialties.includes("kp-horary") &&
+    !kpHoraryRoute.canUseExistingSpecialistAI,
+  "kp-horary planned and specialist AI blocked",
+  kpHoraryRoute.blockedByPlannedSpecialties.join(", ") + "; canUseExistingSpecialistAI=" + kpHoraryRoute.canUseExistingSpecialistAI
 );
 
 // SUMMARY OUTPUT — deliberately last so every appended regression fixture is counted.
