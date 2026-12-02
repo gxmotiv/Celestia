@@ -94,10 +94,16 @@ export const ASHTAKAVARGA_RULES: Record<
   },
   Moon: {
     fromSun: [3, 6, 7, 8, 10, 11],
-    fromMoon: [1, 3, 6, 7, 10, 11],
-    fromMars: [2, 3, 5, 6, 9, 10, 11],
+    // BPHS ch.66 Moon table (PVR/PyJHora convention): Moon-from-Moon includes the 9th position
+    // ("Moon benefic in 9th from Moon"); Moon-from-Jupiter gains the 2nd and drops the 12th
+    // ("Moon benefic in 2nd from Jupiter", "Moon malefic in 12th from Jupiter").
+    // Verified against PyJHora 5.0.6 ashtaka_varga_dict defaults
+    // (moon_benefic_9_from_moon / moon_malefic_9_from_mars / moon_benefic_2_from_jupiter = true).
+    // Moon BAV canonical total stays 49 bindus; SAV stays exactly 337.
+    fromMoon: [1, 3, 6, 7, 9, 10, 11],
+    fromMars: [2, 3, 5, 6, 10, 11],
     fromMercury: [1, 3, 4, 5, 7, 8, 10, 11],
-    fromJupiter: [1, 4, 7, 8, 10, 11, 12],
+    fromJupiter: [1, 2, 4, 7, 8, 10, 11],
     fromVenus: [3, 4, 5, 7, 9, 10, 11],
     fromSaturn: [3, 5, 6, 11],
     fromAscendant: [3, 6, 10, 11],
@@ -135,7 +141,12 @@ export const ASHTAKAVARGA_RULES: Record<
   Venus: {
     fromSun: [8, 11, 12],
     fromMoon: [1, 2, 3, 4, 5, 8, 9, 11, 12],
-    fromMars: [3, 5, 6, 9, 11, 12],
+    // BPHS ch.66 Venus table: Venus-from-Mars carries the bindu at the 4th
+    // ("Venus benefic in 4th from Mars"), NOT the 5th. Verified: PyJHora 5.0.6
+    // default (venus_benefic_4_from_mars=true) and the node-jhora engine agree on
+    // [3,4,6,9,11,12]. Some schools print 5 (disclosed school difference; the Venus
+    // BAV total stays 52 either way).
+    fromMars: [3, 4, 6, 9, 11, 12],
     fromMercury: [3, 5, 6, 9, 11],
     fromJupiter: [5, 8, 9, 10, 11],
     fromVenus: [1, 2, 3, 4, 5, 8, 9, 10, 11],
@@ -268,7 +279,7 @@ export class AshtakavargaEngine {
     return housePoints;
   }
 
-  public calculateSarvashtakavarga(bav: Bhinnashtakavarga): Sarvashtakavarga {
+  public calculateSarvashtakavarga(bav: Bhinnashtakavarga, chart?: AshtakavargaBirthChart): Sarvashtakavarga {
     const houseBindus = new Array(12).fill(0);
 
     // Brihat Parashara Hora Shastra Chapter 66:
@@ -306,7 +317,19 @@ export class AshtakavargaEngine {
     const averageBindus = Math.round((totalPoints / 12) * 100) / 100;
 
     const trikonaReductions = this.performTrikonaShodhana(houseBindus);
-    const ekadhipatyaReductions = this.performEkadhipatyaShodhana(trikonaReductions);
+    // Classical Ekadhipatya Shodhana needs the birth-chart occupancy of the
+    // co-owned rasis (Aries/Scorpio, Taurus/Libra, Gemini/Virgo, Sagittarius/Pisces,
+    // Capricorn/Aquarius). When the chart is provided the full BPHS rule set applies.
+    const occupancy = chart
+      ? new Array(12).fill(false).map((_, idx) => {
+          const ascSign = Math.floor(((chart.ascendant % 360) + 360) % 360 / 30);
+          if (idx === ascSign) return true;
+          return Object.values(chart.planets).some(
+            (p) => p && Math.floor(((p.longitude % 360) + 360) % 360 / 30) === idx
+          );
+        })
+      : undefined;
+    const ekadhipatyaReductions = this.performEkadhipatyaShodhana(trikonaReductions, occupancy);
     const shodhyaPinda = this.calculateShodhyaPinda(ekadhipatyaReductions);
 
     const dharmaKendra = houseBindus[0] + houseBindus[4] + houseBindus[8];
@@ -365,6 +388,19 @@ export class AshtakavargaEngine {
 
     for (const group of trikonas) {
       const vals = [reduced[group[0]], reduced[group[1]], reduced[group[2]]];
+      // BPHS ch.68 Trikona Shodhana rule set (per PyJHora/Astrosoft mainstream):
+      // Rule 1: if ANY of the three trines is already zero, no reduction takes place.
+      if (vals[0] === 0 || vals[1] === 0 || vals[2] === 0) {
+        continue;
+      }
+      // Rule 2: if all three trines hold the SAME value, all three are reduced to zero.
+      if (vals[0] === vals[1] && vals[1] === vals[2]) {
+        reduced[group[0]] = 0;
+        reduced[group[1]] = 0;
+        reduced[group[2]] = 0;
+        continue;
+      }
+      // Rule 3: otherwise subtract the lowest value from each of the three.
       const minVal = Math.min(...vals);
       reduced[group[0]] -= minVal;
       reduced[group[1]] -= minVal;
@@ -374,7 +410,14 @@ export class AshtakavargaEngine {
     return reduced;
   }
 
-  public performEkadhipatyaShodhana(reducedSigns: number[]): number[] {
+  /**
+   * Ekadhipatya Shodhana per BPHS ch.68 as implemented by PyJHora/Astrosoft.
+   * The classical rules require knowing WHICH of the two co-owned rasis actually
+   * hold planets. Pass a 12-element occupancy map (true = at least one planet in
+   * the rasi) derived from the birth chart. Backward compatible: when occupancy
+   * is omitted, only the equal-value rule is applied (safe subset).
+   */
+  public performEkadhipatyaShodhana(reducedSigns: number[], occupancy?: boolean[]): number[] {
     const result = [...reducedSigns];
     const dualLordPairs = [
       [0, 7],
@@ -387,7 +430,35 @@ export class AshtakavargaEngine {
     for (const [s1, s2] of dualLordPairs) {
       const v1 = result[s1];
       const v2 = result[s2];
-      if (v1 > 0 && v2 > 0) {
+      // Rule 1: if either rasi has zero bindus, no reduction.
+      if (v1 === 0 || v2 === 0) continue;
+
+      if (occupancy) {
+        const occ1 = occupancy[s1];
+        const occ2 = occupancy[s2];
+        // Rule 2: both rasis occupied -> no reduction.
+        if (occ1 && occ2) continue;
+        if (occ1 && !occ2) {
+          // Rule 3a: occupied keeps its value; empty <= occupied -> 0,
+          //          empty > occupied -> reduced to the occupied value.
+          result[s2] = v2 <= v1 ? 0 : v1;
+        } else if (!occ1 && occ2) {
+          // Rule 3b: mirror of 3a.
+          result[s1] = v1 <= v2 ? 0 : v2;
+        } else {
+          // Rule 4: both empty: equal -> both zero; different -> higher set to lower.
+          if (v1 === v2) {
+            result[s1] = 0;
+            result[s2] = 0;
+          } else {
+            const lesser = Math.min(v1, v2);
+            result[s1] = lesser;
+            result[s2] = lesser;
+          }
+        }
+      } else {
+        // Legacy fallback (no chart occupancy available): only the equal-value
+        // collapse is classically safe without occupancy information.
         if (v1 === v2) {
           result[s1] = 0;
           result[s2] = 0;
