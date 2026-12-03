@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { BaZiProfile, PillarData } from "@/lib/astronomy/chinese";
+import { BaZiProfile, PillarData, BAZI_PRIMARY_INPUT_LIMITATION_WARNING } from "@/lib/astronomy/chinese";
 import { Sparkles, HeartHandshake, ShieldAlert, Award, Compass, Flame } from "lucide-react";
 
 interface ChineseViewProps {
@@ -124,6 +124,9 @@ export function ChineseView({ baziData }: ChineseViewProps) {
             <Compass className="w-4 h-4 text-amber-400" />
             Four Pillars of Destiny (八字 BaZi Matrix)
           </h3>
+          <p role="note" aria-label="BaZi calculation limitations" className="text-[11px] text-amber-300/90 max-w-2xl">
+            {BAZI_PRIMARY_INPUT_LIMITATION_WARNING}
+          </p>
           <span className="text-xs text-slate-400">Hour · Day · Month · Year</span>
         </div>
 
