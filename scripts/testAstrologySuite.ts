@@ -23,7 +23,7 @@ import { calculateDivisionalChart, calculateDivisionalSignIndex, calculateD60Ams
 import { calculateAnnualProfection, calculateCompletedAge } from "../lib/astronomy/annualProfections";
 import { SubLordCalculator, parseHorarySeedInput } from "../lib/kp/subLordEngine";
 import { BAZI_TRANSIT_PANEL_PROVENANCE_WARNING, CompleteBaZiEngine, SolarTermCalculator, SOLAR_TERMS } from "../lib/astronomy/baziEngine";
-import { calculateBaZiProfile } from "../lib/astronomy/chinese";
+import { calculateBaZiProfile, BAZI_PRIMARY_INPUT_LIMITATION_WARNING } from "../lib/astronomy/chinese";
 import { KPCuspsCalculator } from "../lib/kp/kpCusps";
 import { calculateNumerologyAgreementIndex, calculateCompleteNumerologyReport } from "../lib/numerology";
 import { calculateSoulUrge, calculatePersonality } from "../lib/numerology/pythagorean";
@@ -2326,6 +2326,22 @@ assertTest(
 // ======================================================================
 // CATEGORY 33: KP HORARY TABLE CARDINALITY, SEED INPUT AND CAPABILITY GATE
 // ======================================================================
+// ======================================================================
+// CATEGORY 34: BAZI PILLAR INPUT-PRECISION DISCLOSURE
+// ======================================================================
+console.log("Running Category 34: BaZi pillar input precision disclosure...");
+
+assertTest(
+  "34.1 BaZi Day/Hour Input Scope",
+  "The notice distinguishes solar-term Year/Month from civil-date/integer-hour Day/Hour inputs and names unresolved time policies",
+  BAZI_PRIMARY_INPUT_LIMITATION_WARNING.includes("Year/Month pillars only") &&
+    BAZI_PRIMARY_INPUT_LIMITATION_WARNING.includes("integer hour") &&
+    BAZI_PRIMARY_INPUT_LIMITATION_WARNING.includes("Zi-Chu (23:00)") &&
+    BAZI_PRIMARY_INPUT_LIMITATION_WARNING.includes("apparent-solar-time") &&
+    BAZI_PRIMARY_INPUT_LIMITATION_WARNING.includes("IANA timezone/DST"),
+  "Explicit scope and limitations",
+  BAZI_PRIMARY_INPUT_LIMITATION_WARNING
+);
 console.log("Running Category 33: KP Horary table and seed validation...");
 
 const kp249Table = SubLordCalculator.generate249Table();
