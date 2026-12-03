@@ -9,6 +9,14 @@ import { calculateJulianDay } from "./ephemeris";
 import { SolarTermCalculator } from "./baziEngine";
 
 const exactSolarTermCalculator = new SolarTermCalculator();
+/**
+ * The exact UTC instant currently resolves only the solar-term Year/Month pillars.
+ * Day/Hour use the supplied local civil date and integer hour; minutes, longitude-
+ * based apparent-solar-time correction, and historical IANA timezone/DST resolution
+ * are not applied in this function. The selected day rollover is Zi-Chu (23:00).
+ */
+export const BAZI_PRIMARY_INPUT_LIMITATION_WARNING =
+  "Calculation scope: the supplied UTC instant is used for solar-term Year/Month pillars only. Day/Hour use the supplied local civil date and integer hour; minute-level input and apparent-solar-time correction are not applied here. Day rollover follows the selected Zi-Chu (23:00) convention. Historical IANA timezone/DST resolution and alternative Zi-Zheng policy are not implemented.";
 
 export interface StemData {
   name: string;
