@@ -194,7 +194,10 @@ function calculateDayPillar(year: number, month: number, day: number, hour: numb
   let adjYear = year;
   if (hour >= 23) {
     adjDay += 1;
-    const maxDays = new Date(adjYear, adjMonth, 0).getDate();
+    const monthEnd = new Date(0);
+    monthEnd.setUTCHours(0, 0, 0, 0);
+    monthEnd.setUTCFullYear(adjYear, adjMonth, 0);
+    const maxDays = monthEnd.getUTCDate();
     if (adjDay > maxDays) {
       adjDay = 1;
       adjMonth += 1;
