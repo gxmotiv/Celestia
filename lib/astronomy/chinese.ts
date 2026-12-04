@@ -322,6 +322,27 @@ export function calculateBaZiProfile(
   hour = 12,
   birthInstant?: Date
 ): BaZiProfile {
+  // Validate the local civil fields before any pillar calculation. Use UTC setters
+  // rather than Date(year, ...) so years 1-99 are not remapped to 1901-1999.
+  if (
+    !Number.isInteger(year) || year < 1 || year > 9999 ||
+    !Number.isInteger(month) || month < 1 || month > 12 ||
+    !Number.isInteger(day) || day < 1 || day > 31 ||
+    !Number.isInteger(hour) || hour < 0 || hour > 23
+  ) {
+    throw new RangeError("BaZi local civil date must be a valid integer Gregorian date and hour (year 1-9999, hour 0-23).");
+  }
+  const validatedDate = new Date(0);
+  validatedDate.setUTCHours(0, 0, 0, 0);
+  validatedDate.setUTCFullYear(year, month - 1, day);
+  if (
+    validatedDate.getUTCFullYear() !== year ||
+    validatedDate.getUTCMonth() !== month - 1 ||
+    validatedDate.getUTCDate() !== day
+  ) {
+    throw new RangeError("BaZi local civil date is not a valid proleptic Gregorian date.");
+  }
+
   // Prefer the exact UTC birth instant for solar year/month boundaries.
   // Date-only callers retain the legacy fixed-day approximation below.
   let yStem: number;
