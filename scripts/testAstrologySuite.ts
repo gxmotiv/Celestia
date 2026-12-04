@@ -2342,6 +2342,34 @@ assertTest(
   "Explicit scope and limitations",
   BAZI_PRIMARY_INPUT_LIMITATION_WARNING
 );
+
+const invalidBaZiInputsRejected = [
+  [2024, 2, 30, 12], [2023, 2, 29, 12], [2024, 13, 1, 12],
+  [2024, 1, 1, -1], [2024, 1, 1, 24], [99.5, 1, 1, 12],
+].every(([year, month, day, hour]) => {
+  try { calculateBaZiProfile(year, month, day, hour); return false; }
+  catch (error) { return error instanceof RangeError; }
+});
+assertTest(
+  "34.2 BaZi Invalid Civil Input Rejection",
+  "Invalid Gregorian dates and non-integer/out-of-range local hours are rejected rather than normalized",
+  invalidBaZiInputsRejected,
+  "Invalid dates/hours throw RangeError",
+  invalidBaZiInputsRejected ? "All invalid cases rejected" : "At least one invalid case was accepted"
+);
+
+const baziYear99Rollover = calculateBaZiProfile(99, 12, 31, 23);
+const baziYear100NextDay = calculateBaZiProfile(100, 1, 1, 0);
+const baziLowYearRolloverPass =
+  baziYear99Rollover.dayPillar.combinedName === baziYear100NextDay.dayPillar.combinedName &&
+  baziYear99Rollover.hourPillar.combinedName === baziYear100NextDay.hourPillar.combinedName;
+assertTest(
+  "34.3 BaZi Proleptic Gregorian Low-Year Rollover",
+  "Zi-Chu rollover across year 99/100 uses Gregorian year values without JavaScript's 1900 remapping",
+  baziLowYearRolloverPass,
+  "Day and Zi-hour pillars match for equivalent post-rollover instants",
+  baziLowYearRolloverPass ? "Year 99/100 rollover matched" : "Low-year rollover mismatch"
+);
 console.log("Running Category 33: KP Horary table and seed validation...");
 
 const kp249Table = SubLordCalculator.generate249Table();
