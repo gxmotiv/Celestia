@@ -426,7 +426,7 @@ export function calculateVimshottariDashas(
       planetSanskrit: lord.sanskrit,
       startDate: formatDeterministicDate(startDateObj, true),
       endDate: formatDeterministicDate(endDateObj, true),
-      durationYears: Math.round(duration * 10) / 10,
+      durationYears: Math.round(duration * 10000) / 10000,
       isCurrent,
       subPeriods,
     });
