@@ -86,7 +86,7 @@ const expectedBal = 10 * (1 - degIntoShravana / (360 / 27));
 assertTest(
   "1.1 User Benchmark Specification (Moon at 283°)",
   "Moon Mahadasha Balance at Birth = 7.75 years",
-  Math.abs(benchmarkStartingMaha.durationYears - expectedBal) < 0.1,
+  Math.abs(benchmarkStartingMaha.durationYears - expectedBal) < 0.0001,
   "7.75 years",
   `${benchmarkStartingMaha.durationYears} years`
 );
