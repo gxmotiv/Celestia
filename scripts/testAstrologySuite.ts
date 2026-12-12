@@ -2187,6 +2187,18 @@ assertTest(
   baziDayAnchor20000101.dayPillar.combinedName
 );
 
+// Independent published Julian-day anchor: 2019-01-27 at noon has JDN 2458511
+// and is Jia-Zi (cycle number 1). This complements the 2000-01-01 Wu-Wu anchor.
+const baziDayAnchor20190127 = calculateBaZiProfile(2019, 1, 27, 12);
+assertTest(
+  "30.1 BaZi Sexagenary Day Anchor",
+  "2019-01-27 noon matches the independently published Jia-Zi/JDN 2458511 anchor",
+  baziDayAnchor20190127.dayPillar.stem.name === "Jia" &&
+    baziDayAnchor20190127.dayPillar.branch.name === "Zi",
+  "Stem Jia (甲), branch Zi (子; cycle number 1)",
+  baziDayAnchor20190127.dayPillar.combinedName
+);
+
 const baziBeforeZiStart = calculateBaZiProfile(2024, 3, 5, 22);
 const baziAtZiStart = calculateBaZiProfile(2024, 3, 5, 23);
 assertTest(
