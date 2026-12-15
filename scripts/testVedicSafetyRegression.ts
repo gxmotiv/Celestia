@@ -1,6 +1,7 @@
 import { calculateVedicChart, evaluateDignity } from "../lib/astronomy/vedic";
 import type { WesternChartData } from "../lib/astronomy/ephemeris";
-import { calculateDivisionalSignIndex } from "../lib/vedic/divisionalCalc";
+import { calculateDivisionalChart, calculateDivisionalSignIndex } from "../lib/vedic/divisionalCalc";
+import type { VedicPlanet } from "../lib/astronomy/vedic";
 import { NavamsaCalculator } from "../lib/vedic/d9NavamsaEngine";
 
 let passed = 0;
@@ -59,6 +60,48 @@ for (const signIndex of Array.from({ length: 12 }, (_, index) => index)) {
     );
   }
 }
+
+
+const nodePlanets = (["Rahu", "Ketu", "NorthNode", "SouthNode"] as const).map((name, index) => ({
+  id: name,
+  name,
+  sanskritName: name,
+  symbol: index % 2 === 0 ? "☊" : "☋",
+  siderealLongitude: 30 + index,
+  rasiIndex: 1,
+  rasiName: "Taurus",
+  rasiSanskrit: "Vrishabha",
+  rasiDegree: 1,
+  rasiDegreeFormatted: "1° Taurus",
+  house: 1,
+  nakshatraIndex: 0,
+  nakshatraName: "Ashwini",
+  nakshatraLord: "Ketu",
+  nakshatraDeity: "Ashvins",
+  pada: 1,
+  navamsaRasiIndex: 0,
+  navamsaRasiName: "Aries",
+  dignity: "Convention-dependent" as const,
+  isRetrograde: false
+}) as VedicPlanet);
+for (const divisionCode of ["D1", "D9", "D30", "D60"]) {
+  const chart = calculateDivisionalChart(nodePlanets, 0, divisionCode);
+  check(
+    `${divisionCode} chart keeps nodal dignity convention-dependent`,
+    chart.planets.every((planet) => planet.dignity === "Convention-dependent"),
+    chart.planets.map((planet) => `${planet.name}: ${planet.dignity}`).join(", ")
+  );
+}
+const navamsaRahu = navamsaCalculator.calculateNavamsa(40, "Rahu");
+const navamsaKetu = navamsaCalculator.calculateNavamsa(220, "Ketu");
+check(
+  "D9 positions and strength explanations disclose unselected node dignity",
+  navamsaRahu.dignity === "Convention-dependent" &&
+    navamsaKetu.dignity === "Convention-dependent" &&
+    navamsaRahu.strength.factors.some((factor) => factor.includes("Node dignity not scored")) &&
+    navamsaKetu.strength.factors.some((factor) => factor.includes("Node dignity not scored")),
+  `Rahu=${navamsaRahu.dignity}; Ketu=${navamsaKetu.dignity}`
+);
 
 check(
   "Representative classical seven-planet dignity rules remain unchanged",
