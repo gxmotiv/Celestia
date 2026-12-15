@@ -211,6 +211,8 @@ export function VedicKundliChart({
         return "text-rose-400 font-bold";
       case "Friendly":
         return "text-emerald-300";
+      case "Convention-dependent":
+        return "text-amber-200 italic";
       default:
         return "text-slate-200";
     }
