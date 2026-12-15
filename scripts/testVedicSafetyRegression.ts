@@ -1,6 +1,7 @@
 import { calculateVedicChart, evaluateDignity } from "../lib/astronomy/vedic";
 import type { WesternChartData } from "../lib/astronomy/ephemeris";
 import { calculateDivisionalSignIndex } from "../lib/vedic/divisionalCalc";
+import { NavamsaCalculator } from "../lib/vedic/d9NavamsaEngine";
 
 let passed = 0;
 let failed = 0;
@@ -46,6 +47,19 @@ for (const signIndex of Array.from({ length: 12 }, (_, index) => index)) {
     }
   }
 }
+
+const navamsaCalculator = new NavamsaCalculator();
+for (const signIndex of Array.from({ length: 12 }, (_, index) => index)) {
+  for (const node of ["Rahu", "Ketu", "NorthNode", "SouthNode"]) {
+    const actual = navamsaCalculator.evaluateD9Dignity(node, signIndex);
+    check(
+      `D9 ${node} dignity is convention-dependent in sign ${signIndex}`,
+      actual === "Convention-dependent",
+      `Received ${actual}.`
+    );
+  }
+}
+
 check(
   "Representative classical seven-planet dignity rules remain unchanged",
   evaluateDignity("Sun", 0, 0) === "Exalted" &&

@@ -30,7 +30,7 @@ export interface NavamsaPosition {
   originalDegreeFormatted: string;
   vargottama: boolean;
   isPushkara: boolean;
-  dignity: "Exalted" | "Own Sign" | "Friendly" | "Neutral" | "Enemy" | "Debilitated";
+  dignity: "Exalted" | "Own Sign" | "Friendly" | "Neutral" | "Enemy" | "Debilitated" | "Convention-dependent";
   house: number; // 1 to 12 in D9 relative to D9 Ascendant
   ruler: string;
   element: "Fire" | "Earth" | "Air" | "Water";
@@ -328,17 +328,12 @@ export class NavamsaCalculator {
         if ([1, 2, 5].includes(navamsaSignIndex)) return "Friendly";
         return "Neutral";
 
+      // Nodal dignity is lineage-dependent; no D9 node-dignity profile is selected.
       case "Rahu":
-        if ([1, 2].includes(navamsaSignIndex)) return "Exalted";
-        if ([7, 8].includes(navamsaSignIndex)) return "Debilitated";
-        if (navamsaSignIndex === 10) return "Own Sign";
-        return "Neutral";
-
       case "Ketu":
-        if ([7, 8].includes(navamsaSignIndex)) return "Exalted";
-        if ([1, 2].includes(navamsaSignIndex)) return "Debilitated";
-        if (navamsaSignIndex === 8) return "Own Sign";
-        return "Neutral";
+      case "NorthNode":
+      case "SouthNode":
+        return "Convention-dependent";
 
       default:
         return "Neutral";
@@ -367,6 +362,10 @@ export class NavamsaCalculator {
     if (params.isPushkara) {
       score += 20;
       factors.push("Pushkara Navamsa: Sacred degree division bestowing healing & nourishment (+20)");
+    }
+
+    if (params.dignity === "Convention-dependent") {
+      factors.push("Node dignity not scored: no source-backed node-dignity profile is selected.");
     }
 
     if (params.dignity === "Exalted") {
