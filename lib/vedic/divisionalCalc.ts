@@ -29,7 +29,7 @@ export interface DivisionalPlanet {
   degreeInSign: number;
   degreeFormatted: string;
   house: number;
-  dignity: "Exalted" | "Own Sign" | "Friendly" | "Neutral" | "Debilitated";
+  dignity: "Exalted" | "Own Sign" | "Friendly" | "Neutral" | "Debilitated" | "Convention-dependent";
   isRetrograde: boolean;
   /** Present only for D60 charts; names and nature have separate textual sources. */
   d60Amsa?: D60AmsaDetails;
@@ -262,14 +262,14 @@ export function calculateDivisionalSignIndex(
     }
 
     case "D30": { // Trimsamsa
-      // Odd signs: Mars (Aries=0, 0-5°), Saturn (Aquarius=10, 5-10°), Jupiter (Sagittarius=8, 10-18°), Mercury (Gemini=2, 18-25°), Venus (Taurus=1, 25-30°)
+      // Odd signs: Mars (Aries=0, 0-5°), Saturn (Aquarius=10, 5-10°), Jupiter (Sagittarius=8, 10-18°), Mercury (Gemini=2, 18-25°), Venus (Libra=6, 25-30°)
       // Even signs: Venus (Taurus=1, 0-5°), Mercury (Virgo=5, 5-12°), Jupiter (Pisces=11, 12-20°), Saturn (Capricorn=9, 20-25°), Mars (Scorpio=7, 25-30°)
       if (isOddSign) {
         if (degInRasi < 5) return 0; // Aries
         if (degInRasi < 10) return 10; // Aquarius
         if (degInRasi < 18) return 8; // Sagittarius
         if (degInRasi < 25) return 2; // Gemini
-        return 1; // Taurus
+        return 6; // Libra
       } else {
         if (degInRasi < 5) return 1; // Taurus
         if (degInRasi < 12) return 5; // Virgo
@@ -400,7 +400,8 @@ export function calculateDivisionalChart(
     const house = ((signIdx - ascSignIdx + 12) % 12) + 1;
 
     // Dignity evaluation
-    let dignity: DivisionalPlanet["dignity"] = "Neutral";
+    const isNode = ["Rahu", "Ketu", "NorthNode", "SouthNode"].includes(p.name);
+    let dignity: DivisionalPlanet["dignity"] = isNode ? "Convention-dependent" : "Neutral";
     if (p.name === "Sun") {
       if (signIdx === 0) dignity = "Exalted";
       else if (signIdx === 6) dignity = "Debilitated";

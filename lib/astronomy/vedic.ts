@@ -30,7 +30,7 @@ export interface VedicPlanet {
   pada: number; // 1 to 4
   navamsaRasiIndex: number;
   navamsaRasiName: string;
-  dignity: "Exalted" | "Moolatrikona" | "Own Sign" | "Friendly" | "Neutral" | "Enemy" | "Debilitated";
+  dignity: "Exalted" | "Moolatrikona" | "Own Sign" | "Friendly" | "Neutral" | "Enemy" | "Debilitated" | "Convention-dependent";
   isRetrograde: boolean;
 }
 
@@ -199,7 +199,7 @@ export function calculateNavamsa(siderealLon: number): { rasiIndex: number; rasi
 /**
  * Evaluates dignity of a planet in a sidereal sign
  */
-function evaluateDignity(
+export function evaluateDignity(
   planetName: string,
   rasiIdx: number,
   degInRasi: number
@@ -259,17 +259,12 @@ function evaluateDignity(
       if ([1, 2, 5].includes(rasiIdx)) return "Friendly";
       return "Neutral";
 
+    // Node dignity differs by lineage; no node-dignity policy is selected here.
     case "Rahu":
-      if (rasiIdx === 1 || rasiIdx === 2) return "Exalted";
-      if (rasiIdx === 7 || rasiIdx === 8) return "Debilitated";
-      if (rasiIdx === 10) return "Own Sign";
-      return "Neutral";
-
     case "Ketu":
-      if (rasiIdx === 7 || rasiIdx === 8) return "Exalted";
-      if (rasiIdx === 1 || rasiIdx === 2) return "Debilitated";
-      if (rasiIdx === 8) return "Own Sign";
-      return "Neutral";
+    case "NorthNode":
+    case "SouthNode":
+      return "Convention-dependent";
 
     default:
       return "Neutral";
@@ -568,6 +563,26 @@ export function calculateVedicChart(
   westernData: WesternChartData,
   birthDate: Date
 ): VedicChartData {
+  if (!westernData || !Array.isArray(westernData.planets)) {
+    throw new Error("Vedic chart requires a valid planetary position array.");
+  }
+  if (!Number.isFinite(westernData.julianDay)) {
+    throw new Error("Vedic chart requires a finite Julian Day.");
+  }
+  if (!westernData.ascendant || !Number.isFinite(westernData.ascendant.longitude)) {
+    throw new Error("Vedic chart requires a finite Ascendant longitude.");
+  }
+  if (!(birthDate instanceof Date) || !Number.isFinite(birthDate.getTime())) {
+    throw new Error("Vedic chart requires a valid birth date and time.");
+  }
+  const moonPositions = westernData.planets.filter((planet) => planet.name === "Moon");
+  if (moonPositions.length !== 1) {
+    throw new Error("Vedic chart requires exactly one Moon position; missing or duplicate Moon data is not allowed.");
+  }
+  const invalidPlanet = westernData.planets.find((planet) => !Number.isFinite(planet.longitude));
+  if (invalidPlanet) {
+    throw new Error(`Vedic chart received a non-finite longitude for ${invalidPlanet.name}.`);
+  }
   const ayanamsa = calculateLahiriAyanamsa(westernData.julianDay);
   const d = Math.floor(ayanamsa);
   const m = Math.floor((ayanamsa - d) * 60);
@@ -646,7 +661,8 @@ export function calculateVedicChart(
   }
 
   // Moon details
-  const moon = vedicPlanets.find((p) => p.name === "Moon") || vedicPlanets[0];
+  const moon = vedicPlanets.find((p) => p.name === "Moon");
+  if (!moon) throw new Error("Vedic chart cannot continue without a Moon position.");
   const moonSignRasi = moon.rasiName;
   const moonSignSanskrit = moon.rasiSanskrit;
   const birthNakshatra = moon.nakshatraName;

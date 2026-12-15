@@ -190,6 +190,8 @@ export function VedicChart({
         return <span className="text-[10px] text-slate-300 bg-slate-800 px-1.5 py-0.5 rounded">Mitra (Friendly)</span>;
       case "Debilitated":
         return <span className="text-[10px] font-bold text-rose-300 bg-rose-500/15 px-1.5 py-0.5 rounded border border-rose-500/30">Neecha (Debilitated)</span>;
+      case "Convention-dependent":
+        return <span title="Rahu/Ketu dignity varies by tradition; no node-dignity profile is selected." className="text-[10px] text-amber-200 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">Convention-dependent</span>;
       default:
         return <span className="text-[10px] text-slate-400">Sama (Neutral)</span>;
     }
