@@ -139,6 +139,9 @@ export const NAKSHATRAS = [
   { name: "Revati", lord: "Mercury", deity: "Pushan (Nourisher of Travelers)", symbol: "Fish / Drum", gana: "Deva" },
 ];
 
+// Explicit software convention: mean tropical year in days; BPHS 46/51 does not specify a day count.
+const VIMSHOTTARI_YEAR_DAYS = 365.2422;
+
 export const VIMSHOTTARI_LORDS: { name: string; years: number; sanskrit: string }[] = [
   { name: "Ketu", years: 7, sanskrit: "केतु" },
   { name: "Venus", years: 20, sanskrit: "शुक्र" },
@@ -287,8 +290,8 @@ function formatDeterministicDate(d: Date, includeDay = true): string {
 
 /**
  * Vimshottari Dasha cycle generation starting from birth date and Moon Nakshatra fraction.
- * Reconstructs continuous timeline from the theoretical commencement of the birth Mahadasha,
- * accurately identifying pre-natal vs active vs post-natal Antardashas according to classical Parashari Jyotish.
+ * Reconstructs the birth Mahadasha timeline using a declared 365.2422-day mean-tropical-year convention.
+ * BPHS specifies period proportions but does not settle the day-count convention; other year measures differ.
  */
 export function calculateVimshottariDashas(
   birthDate: Date,
@@ -315,7 +318,7 @@ export function calculateVimshottariDashas(
 
   // Theoretical commencement instant of the birth Mahadasha prior to birth
   const elapsedYearsPriorToBirth = initialLord.years * fractionElapsed;
-  const elapsedPriorMs = elapsedYearsPriorToBirth * 365.2422 * 24 * 3600 * 1000;
+  const elapsedPriorMs = elapsedYearsPriorToBirth * VIMSHOTTARI_YEAR_DAYS * 24 * 3600 * 1000;
   const theoreticalStartMs = birthTimeMs - elapsedPriorMs;
 
   let cursorTime = birthTimeMs;
@@ -325,7 +328,7 @@ export function calculateVimshottariDashas(
     const lordIdx = (lordIndexInCycle + i) % 9;
     const lord = VIMSHOTTARI_LORDS[lordIdx];
     const duration = i === 0 ? balanceYears : lord.years;
-    const durationMs = duration * 365.2422 * 24 * 3600 * 1000;
+    const durationMs = duration * VIMSHOTTARI_YEAR_DAYS * 24 * 3600 * 1000;
     const startTime = cursorTime;
     const endTime = startTime + durationMs;
     cursorTime = endTime;
@@ -352,7 +355,7 @@ export function calculateVimshottariDashas(
         const antarLord = VIMSHOTTARI_LORDS[antarLordIdx];
         // Nominal Antardasha duration = (MahaYears * AntarYears) / 120
         const antarDurationYears = (lord.years * antarLord.years) / 120.0;
-        const subDurationMs = antarDurationYears * 365.2422 * 24 * 3600 * 1000;
+        const subDurationMs = antarDurationYears * VIMSHOTTARI_YEAR_DAYS * 24 * 3600 * 1000;
         const subStart = subCursor;
         const subEnd = subStart + subDurationMs;
         subCursor = subEnd;
@@ -368,7 +371,7 @@ export function calculateVimshottariDashas(
         // Remaining balance from birth instant (in years)
         let balanceYearsAtBirth = 0;
         if (isActiveAtBirth) {
-          balanceYearsAtBirth = (subEnd - birthTimeMs) / (365.2422 * 24 * 3600 * 1000);
+          balanceYearsAtBirth = (subEnd - birthTimeMs) / (VIMSHOTTARI_YEAR_DAYS * 24 * 3600 * 1000);
         } else if (isPostNatal) {
           balanceYearsAtBirth = antarDurationYears;
         }
@@ -399,7 +402,7 @@ export function calculateVimshottariDashas(
         const antarLordIdx = (lordIdx + j) % 9;
         const antarLord = VIMSHOTTARI_LORDS[antarLordIdx];
         const antarDurationYears = (lord.years * antarLord.years) / 120.0;
-        const subDurationMs = antarDurationYears * 365.2422 * 24 * 3600 * 1000;
+        const subDurationMs = antarDurationYears * VIMSHOTTARI_YEAR_DAYS * 24 * 3600 * 1000;
         const subStart = subCursor;
         const subEnd = subStart + subDurationMs;
         subCursor = subEnd;
