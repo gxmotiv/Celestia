@@ -65,6 +65,17 @@ function assertTest(
 // ======================================================================
 
 console.log("Running Category 1: Vimshottari Dasha Accuracy Tests...");
+const yearConventionDate = new Date("2000-01-01T00:00:00Z");
+const yearConventionDasha = calculateVimshottariDashas(yearConventionDate, 280.0, yearConventionDate).dashas[0];
+assertTest(
+  "1.3 Vimshottari year convention",
+  "A full 10-year Moon period uses the declared 365.2422-day year",
+  yearConventionDasha.planet === "Moon" && yearConventionDasha.endDate === "Dec 31, 2009",
+  "Moon ending Dec 31, 2009",
+  `${yearConventionDasha.planet} ending ${yearConventionDasha.endDate}`,
+  "Pins the software convention only; it does not claim BPHS uniquely prescribes this year length."
+);
+
 
 // 1.1A User Benchmark Specification (Moon at 283.0° in Shravana Nakshatra)
 // Moon in Shravana: 280° - 293°20' (13°20' = 13.3333° span). 3° into Shravana.
