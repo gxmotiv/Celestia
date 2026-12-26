@@ -1,7 +1,7 @@
 /**
  * Chara Karaka engines for two explicitly separated classical conventions.
  *
- * Seven-graha option: Sun through Saturn; the Matru/Putra significations are merged in this declared seven-role variant.
+ * Seven-graha option: Sun through Saturn; seven roles follow the Jaimini sequence AK, AmK, BK, MK, PK, GK, DK. Sutra 1.1.19 also records a Matru/Putra-combined reading as a variant.
  * Jaimini eight-karaka: Sun through Saturn plus Rahu (counted in reverse
  * within its sign); Dara Karaka is the eighth role.
  *
@@ -104,7 +104,7 @@ const ROLE_DEFINITIONS = {
   },
 } as const;
 
-const SEVEN_GRAHA_ROLES = ["AK", "AmK", "BK", "MK/PK", "PiK", "GK", "DK"] as const;
+const SEVEN_GRAHA_ROLES = ["AK", "AmK", "BK", "MK", "PK", "GK", "DK"] as const;
 const JAIMINI_8_ROLES = ["AK", "AmK", "BK", "MK", "PiK", "PK", "GK", "DK"] as const;
 
 const PLANET_SYMBOLS: Record<string, string> = {
@@ -132,7 +132,7 @@ function normalizePlanetName(name: string): string {
 }
 
 export class JaiminiKarakasEngine {
-  /** Seven-graha variant with Matru/Putra merged: excludes Rahu and Dara Karaka. */
+  /** Seven-graha sequence AK, AmK, BK, MK, PK, GK, DK; excludes Rahu and Pitru Karaka. */
   public calculate7Karakas(planets: PlanetInput[], ascendantInput?: AscendantInput): JaiminiKarakasResult {
     return this.calculateScheme("Seven-Graha-Option", planets, ascendantInput);
   }
@@ -239,7 +239,7 @@ export class JaiminiKarakasEngine {
     }
     const ascendantSignIndex = Math.floor(normalizeLongitude(ascendant.siderealLongitude) / 30);
     const karakamsaHouseFromLagna = ((karakamsaSignIndex - ascendantSignIndex + 12) % 12) + 1;
-    const label = includeRahu ? "Eight-graha option (Jaimini; Rahu reverse-counted)" : "Seven-graha option (Matru/Putra merged)";
+    const label = includeRahu ? "Eight-karaka option (Jaimini; Rahu reverse-counted)" : "Seven-karaka option (AK, AmK, BK, MK, PK, GK, DK)";
 
     return {
       scheme,
