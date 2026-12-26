@@ -934,16 +934,16 @@ const jaiminiFixture = [
   { name: "Ascendant", siderealLongitude: 100, house: 1, rasiName: "Cancer" },
 ];
 const sevenGrahaResult = jaiminiEngine.calculate7Karakas(jaiminiFixture);
-const expectedSevenGrahaRoles = ["AK", "AmK", "BK", "MK/PK", "PiK", "GK", "DK"];
+const expectedSevenGrahaRoles = ["AK", "AmK", "BK", "MK", "PK", "GK", "DK"];
 assertTest(
   "9.1 Seven-Graha Option",
-  "Uses the seven-graha option with Matru/Putra merged and no Rahu",
+  "Uses the seven-karaka sequence AK, AmK, BK, MK, PK, GK, DK without Rahu or Pitru Karaka",
   sevenGrahaResult.scheme === "Seven-Graha-Option" &&
     sevenGrahaResult.atmakaraka.planet === "Sun" &&
     sevenGrahaResult.karakas.length === 7 &&
     sevenGrahaResult.karakas.map((karaka) => karaka.roleShort).join(",") === expectedSevenGrahaRoles.join(",") &&
     !sevenGrahaResult.karakas.some((karaka) => karaka.planet === "Rahu"),
-  "Seven-Graha-Option / AK,AmK,BK,MK/PK,PiK,GK,DK",
+  "Seven-Graha-Option / AK,AmK,BK,MK,PK,GK,DK",
   `${sevenGrahaResult.scheme} / ${sevenGrahaResult.karakas.map((karaka) => karaka.roleShort).join(",")}`
 );
 assertTest(
