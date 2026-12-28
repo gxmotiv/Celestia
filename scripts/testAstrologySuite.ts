@@ -973,6 +973,22 @@ assertTest(
   `${jaimini8Result.scheme} / ${jaimini8Result.atmakaraka.planet} effective ${jaimini8Result.atmakaraka.effectiveDegree}° / ${jaimini8Result.karakas.length} / ${jaimini8Result.karakas[7].roleShort}`
 );
 
+const rahuNearSignEndFixture = jaimini8Fixture.map((planet) =>
+  planet.name === "NorthNode" ? { ...planet, siderealLongitude: 359.9999 } : planet
+);
+const rahuNearSignEndResult = jaiminiEngine.calculate8Karakas(rahuNearSignEndFixture);
+const rahuNearSignEnd = rahuNearSignEndResult.karakas.find((karaka) => karaka.planet === "Rahu");
+assertTest(
+  "9.7 Rahu Reverse-Degree Upper Endpoint",
+  "A Rahu longitude 0.0001° before its sign end maps to a small positive reverse-counted degree, below the zero-degree planet",
+  rahuNearSignEnd?.isReverseCounted === true &&
+    Math.abs((rahuNearSignEnd?.effectiveDegree ?? 1) - 0.0001) < 1e-8 &&
+    rahuNearSignEnd?.roleShort === "GK" &&
+    rahuNearSignEndResult.karakas[7].planet === "Mercury",
+  "Rahu effective degree 0.0001° / GK; Mercury at 0° / DK",
+  `Rahu ${rahuNearSignEnd?.effectiveDegree}° / ${rahuNearSignEnd?.roleShort}; last ${rahuNearSignEndResult.karakas[7].planet}`
+);
+
 assertTest(
   "9.4 Chara Karaka Tie Disclosure",
   "Reports exact ranking ties rather than silently presenting the order as unambiguous",
