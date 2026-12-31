@@ -624,6 +624,20 @@ assertTest(
   polarFallbackPassed ? "North and South polar fallback verified" : "Polar fallback failed"
 );
 
+// The adapter deliberately uses a conservative 66° cutoff, earlier than the
+// latitude-dependent polar-circle boundary (90° minus obliquity).
+const conservative66Chart = calculateWesternChart(2000, 1, 1, 12, 0, 66.0, 0.0, 0, "Placidus");
+assertTest(
+  "4.6 Conservative Placidus Latitude Gate",
+  "The documented 66° policy selects Equal houses at the exact cutoff rather than implying Swiss Ephemeris equivalence",
+  conservative66Chart.houseSystemUsed === "Equal" &&
+    conservative66Chart.houseSystemFallbackReason?.includes("66°") === true &&
+    conservative66Chart.houses.length === 12 &&
+    conservative66Chart.houses.every((house) => Number.isFinite(house.longitude)),
+  "Equal houses, explicit 66° fallback reason, 12 finite cusps",
+  `${conservative66Chart.houseSystemUsed}; ${conservative66Chart.houseSystemFallbackReason ?? "no fallback reason"}`
+);
+
 assertTest(
   "4.5 Automatic House-System Selection",
   "Auto uses Placidus at mid-latitudes and Equal houses at polar latitudes",
